@@ -1,0 +1,247 @@
+// MamaLink - Prisma Schema
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  MOTHER
+  HOSPITAL
+  ADMIN
+}
+
+enum HospitalStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  SUSPENDED
+}
+
+enum AppointmentStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  COMPLETED
+  CANCELLED
+}
+
+enum EmergencyStatus {
+  OPEN
+  ACKNOWLEDGED
+  RESOLVED
+  CANCELLED
+}
+
+enum ReminderStatus {
+  PENDING
+  SENT
+  DISMISSED
+}
+
+enum AnnouncementAudience {
+  ALL
+  MOTHERS
+  HOSPITALS
+}
+
+model User {
+  id            String   @id @default(uuid())
+  email         String   @unique
+  password      String
+  fullName      String
+  phone         String?
+  role          Role
+  isActive      Boolean  @default(true)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+
+  motherProfile MotherProfile?
+  hospital      Hospital?
+  doctor        Doctor?
+
+  sentMessages     Message[]        @relation("MessageSender")
+  emergencyRequests EmergencyRequest[] @relation("MotherEmergencyRequests")
+
+  @@map("users")
+}
+
+model MotherProfile {
+  id                String   @id @default(uuid())
+  userId            String   @unique
+  user              User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  dateOfBirth       DateTime?
+  bloodGroup        String?
+  address           String?
+  emergencyContactName  String?
+  emergencyContactPhone String?
+
+  lastMenstrualDate DateTime?
+  dueDate           DateTime?
+  currentWeek       Int?      @default(0)
+  gravida           Int?      // number of pregnancies
+  para              Int?      // number of births
+  highRisk          Boolean   @default(false)
+  qrCode            String?   // base64 QR data-URL for patient identification
+
+  hospitalId        String?
+  hospital          Hospital? @relation(fields: [hospitalId], references: [id])
+
+  appointments      Appointment[]
+  medicalRecords    MedicalRecord[]
+  reminders         Reminder[]
+  emergencyRequests EmergencyRequest[]
+
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+
+  @@map("mother_profiles")
+}
+
+model Hospital {
+  id          String         @id @default(uuid())
+  userId      String         @unique
+  user        User           @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  name        String
+  address     String
+  city        String
+  latitude    Float?
+  longitude   Float?
+  phone       String?
+  description String?
+  licenseNo   String?
+  status      HospitalStatus @default(PENDING)
+
+  doctors       Doctor[]
+  motherProfiles MotherProfile[]
+  appointments  Appointment[]
+  medicalRecords MedicalRecord[]
+  emergencyRequests EmergencyRequest[]
+
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@map("hospitals")
+}
+
+model Doctor {
+  id           String   @id @default(uuid())
+  hospitalId   String
+  hospital     Hospital @relation(fields: [hospitalId], references: [id], onDelete: Cascade)
+  userId       String?  @unique
+  user         User?    @relation(fields: [userId], references: [id])
+
+  fullName     String
+  specialty    String?
+  phone        String?
+  email        String?
+
+  appointments Appointment[]
+
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+
+  @@map("doctors")
+}
+
+model Appointment {
+  id          String            @id @default(uuid())
+  motherId    String
+  mother      MotherProfile     @relation(fields: [motherId], references: [id], onDelete: Cascade)
+  hospitalId  String
+  hospital    Hospital          @relation(fields: [hospitalId], references: [id])
+  doctorId    String?
+  doctor      Doctor?           @relation(fields: [doctorId], references: [id])
+
+  date        DateTime
+  reason      String?
+  notes       String?
+  status      AppointmentStatus @default(PENDING)
+
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@map("appointments")
+}
+
+model MedicalRecord {
+  id          String   @id @default(uuid())
+  motherId    String
+  mother      MotherProfile @relation(fields: [motherId], references: [id], onDelete: Cascade)
+  hospitalId  String
+  hospital    Hospital @relation(fields: [hospitalId], references: [id])
+
+  title       String
+  description String?
+  fileUrl     String
+  fileType    String?
+
+  createdAt   DateTime @default(now())
+
+  @@map("medical_records")
+}
+
+model Reminder {
+  id          String         @id @default(uuid())
+  motherId    String
+  mother      MotherProfile  @relation(fields: [motherId], references: [id], onDelete: Cascade)
+
+  title       String
+  message     String
+  dueAt       DateTime
+  status      ReminderStatus @default(PENDING)
+
+  createdAt   DateTime @default(now())
+
+  @@map("reminders")
+}
+
+model EmergencyRequest {
+  id          String          @id @default(uuid())
+  motherId    String
+  mother      MotherProfile   @relation(fields: [motherId], references: [id], onDelete: Cascade)
+  userId      String
+  user        User            @relation("MotherEmergencyRequests", fields: [userId], references: [id])
+  hospitalId  String?
+  hospital    Hospital?       @relation(fields: [hospitalId], references: [id])
+
+  message     String?
+  latitude    Float?
+  longitude   Float?
+  status      EmergencyStatus @default(OPEN)
+
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@map("emergency_requests")
+}
+
+model Message {
+  id          String   @id @default(uuid())
+  senderId    String
+  sender      User     @relation("MessageSender", fields: [senderId], references: [id])
+  receiverId  String
+  conversationId String  // sorted pair of user ids, e.g. "userA_userB"
+
+  content     String
+  read        Boolean  @default(false)
+
+  createdAt   DateTime @default(now())
+
+  @@map("messages")
+}
+
+model Announcement {
+  id        String                @id @default(uuid())
+  title     String
+  body      String
+  audience  AnnouncementAudience  @default(ALL)
+  createdAt DateTime              @default(now())
+
+  @@map("announcements")
+}

@@ -1,0 +1,61 @@
+# ---- Dependencies ----
+node_modules/
+**/node_modules/
+.pnp
+.pnp.js
+.yarn/install-state.gz
+
+# ---- Environment variables ----
+.env
+.env.*
+!.env.example
+!.env.local.example
+
+# ---- Next.js (client) ----
+client/.next/
+client/out/
+client/build/
+client/next-env.d.ts
+.next/
+out/
+
+# ---- Production builds ----
+dist/
+build/
+
+# ---- Prisma ----
+server/prisma/migrations/dev.db
+*.db
+*.sqlite
+
+# ---- Uploaded files (runtime, not source) ----
+server/uploads/*
+!server/uploads/.gitkeep
+
+# ---- Logs ----
+logs/
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# ---- Testing / coverage ----
+coverage/
+.nyc_output/
+
+# ---- Editor / OS ----
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# ---- TypeScript ----
+*.tsbuildinfo
+
+# ---- Vercel (if deploying client there) ----
+.vercel
+
+# ---- Misc ----
+*.pem
+.turbo/
